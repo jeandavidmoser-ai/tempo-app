@@ -819,17 +819,19 @@ textarea.note-1l:focus{overflow:auto}
 .aff-ed-role{font-size:11px;color:var(--gold);font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .aff-ed-add{margin:0 0 12px 118px}
 @media(max-width:560px){
-  /* Mobile : champs empilés pleine largeur, × à droite */
-  .aff-ed-row{grid-template-columns:minmax(0,1fr) 36px;grid-template-areas:"role role" "member x" "gear x"}
-  .aff-ed-row.nogear{grid-template-areas:"role role" "member x"}
-  .aff-ed-role{grid-area:role;margin-top:4px}
-  .aff-ed-member{grid-area:member}
-  .aff-ed-gear{grid-area:gear}
+  /* Mobile : « RÔLE | Nom » sur une ligne, matos en petite pastille sous le nom */
+  .aff-ed-box{border:none !important;padding:0 !important;margin-top:0 !important}
+  .aff-ed-wrap > label{display:none}
+  .aff-ed-row{grid-template-columns:84px minmax(0,1fr) 34px;grid-template-areas:"role member x" ". gear x";column-gap:8px;row-gap:6px;margin-bottom:8px}
+  .aff-ed-row.nogear{grid-template-areas:"role member x"}
+  .aff-ed-row.first{border-top:1px solid var(--border);padding-top:10px}
+  .aff-ed-box > .aff-ed-row.first:first-child{border-top:none;padding-top:0}
+  .aff-ed-role{grid-area:role;font-size:11px;line-height:1.2}
+  .aff-ed-member{grid-area:member;font-weight:500;color:var(--text)}
+  .aff-ed-gear{grid-area:gear;justify-self:start;width:auto !important;min-width:110px;height:32px !important;padding:0 12px !important;border-radius:16px !important;background:transparent !important;border-style:dashed !important;color:var(--dim) !important}
   .aff-ed-x{grid-area:x}
-  .aff-ed-row{margin-bottom:10px}
-  .aff-ed-row + .aff-ed-row{border-top:1px dashed var(--border);padding-top:10px}
-  .aff-ed-role:empty{display:none}
-  .aff-ed-add{margin-left:0}
+  .aff-ed-add{margin:0 0 10px 92px}
+}
 }
 
 /* Barre d'onglets en bas : téléphones + tablettes tactiles (iPad), pas sur ordinateur */
@@ -1928,7 +1930,7 @@ function renderAssignmentsEditor(){
       const removeBtn = (roleDef.multi && rows.length>1)
         ? `<button type="button" class="bo aff-ed-x" style="padding:2px 8px;font-size:12px" onclick="removeAssignmentRowByIdx(${row.idx})">×</button>`
         : '<div class="aff-ed-x"></div>';
-      html += `<div class="aff-ed-row${roleDef.allowGear?'':' nogear'}">
+      html += `<div class="aff-ed-row${roleDef.allowGear?'':' nogear'}${isFirst?' first':''}">
         <div class="aff-ed-role">${isFirst?escapeHtml(roleDef.label):''}</div>
         <select class="aff-ed-member" onchange="updateAssignmentRow(${row.idx},'band_member_id',this.value)"><option value="">— Membre —</option>${memberOpts}</select>
         ${roleDef.allowGear ? gearCell : ''}
@@ -1941,7 +1943,7 @@ function renderAssignmentsEditor(){
     }
   });
 
-  box.innerHTML = `<div class="fg full"><label>Affectations</label><div style="border:1px solid var(--border);border-radius:6px;padding:10px;margin-top:6px">${html}</div></div>`;
+  box.innerHTML = `<div class="fg full aff-ed-wrap"><label>Affectations</label><div class="aff-ed-box" style="border:1px solid var(--border);border-radius:6px;padding:10px;margin-top:6px">${html}</div></div>`;
 }
 function addAssignmentRowForRole(roleValue){ activeSongAssignments.push({ role:roleValue, band_member_id:'', gear:'' }); renderAssignmentsEditor(); }
 function removeAssignmentRowByIdx(idx){ if(!activeSongAssignments[idx]) return; activeSongAssignments.splice(idx,1); renderAssignmentsEditor(); }
