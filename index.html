@@ -816,6 +816,7 @@ textarea.note-1l:focus{overflow:auto}
 .aff-ed-row{display:grid;grid-template-columns:110px minmax(0,1fr) 130px 32px;gap:8px;align-items:center;margin-bottom:6px}
 .aff-ed-row.nogear{grid-template-columns:110px minmax(0,1fr) 32px}
 .aff-ed-row select{min-width:0;width:100%;text-overflow:ellipsis}
+.aff-ed-member.is-none{color:var(--dim);font-style:italic}
 .aff-ed-role{font-size:11px;color:var(--gold);font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .aff-ed-add{margin:0 0 12px 118px}
 @media(max-width:560px){
@@ -830,6 +831,7 @@ textarea.note-1l:focus{overflow:auto}
   .aff-ed-member{grid-area:member;font-weight:500;color:var(--text)}
   .aff-ed-gear{grid-area:gear;justify-self:start;width:auto !important;min-width:110px;height:32px !important;padding:0 12px !important;border-radius:16px !important;background:transparent !important;border-style:dashed !important;color:var(--dim) !important}
   .aff-ed-x{grid-area:x}
+  .aff-ed-member.is-none{color:var(--dim) !important;font-style:italic;font-weight:400}
   .aff-ed-add{margin:-2px 0 10px 92px}
   .aff-ed-add .bo{border:none !important;background:none !important;padding:4px 0 !important;font-size:12px !important;color:var(--gold) !important;opacity:.8}
 }
@@ -1870,7 +1872,8 @@ function isPlayedInRepet(songId,repetId){ return repetPlayed.some(x=>String(x.so
 function getAbsentMemberIdsForConcert(concertId){ if(isPersoConcert(concerts.find(c=>c.id===concertId))) return []; return absences.filter(a=>a.concert_id===concertId).map(a=>a.band_member_id); }
 function getAbsenceForMemberAndConcert(memberId, concertId){ return absences.find(a=>a.band_member_id===memberId && a.concert_id===concertId); }
 function memberNameById(id){ const m=bandMembers.find(b=>b.id===id); return m?m.name:'Membre'; }
-function getAssignmentsForSong(songId){ return songAssignments.filter(x=>x.song_id===songId).map(x=>{ const member=bandMembers.find(b=>b.id===x.band_member_id); return {...x, member_name: member?member.name:'Membre'}; }); }
+const AFF_NONE='__none__'; // « Personne » sur ce rôle (stocké en base avec band_member_id vide)
+function getAssignmentsForSong(songId){ return songAssignments.filter(x=>x.song_id===songId).map(x=>{ if(!x.band_member_id) return {...x, none:true, member_name:'Personne'}; const member=bandMembers.find(b=>b.id===x.band_member_id); return {...x, member_name: member?member.name:'Membre'}; }); }
 function roleLabelFor(roleValue){ const def=BAND_ROLE_OPTIONS.find(r=>r.value===roleValue); return def?def.label:(roleValue||'rôle'); }
 function assignmentsSummary(songId){
   const arr=getAssignmentsForSong(songId);
@@ -1895,7 +1898,7 @@ function buildAssignmentsForAllRoles(songId=null){
   BAND_ROLE_OPTIONS.forEach(roleDef=>{
     const matches = existing.filter(x=>x.role===roleDef.value);
     if(matches.length){
-      matches.forEach(m=>activeSongAssignments.push({ role:roleDef.value, band_member_id:m.band_member_id||'', gear:m.gear||'' }));
+      matches.forEach(m=>activeSongAssignments.push({ role:roleDef.value, band_member_id:m.band_member_id||AFF_NONE, gear:m.band_member_id?(m.gear||''):'' }));
     }else{
       activeSongAssignments.push({ role:roleDef.value, band_member_id:'', gear:'' });
     }
@@ -1931,10 +1934,10 @@ function renderAssignmentsEditor(){
       const removeBtn = (roleDef.multi && rows.length>1)
         ? `<button type="button" class="bo aff-ed-x" style="padding:2px 8px;font-size:12px" onclick="removeAssignmentRowByIdx(${row.idx})">×</button>`
         : '<div class="aff-ed-x"></div>';
-      html += `<div class="aff-ed-row${roleDef.allowGear?'':' nogear'}${isFirst?' first':''}">
+      html += `<div class="aff-ed-row${(roleDef.allowGear && row.band_member_id!==AFF_NONE)?'':' nogear'}${isFirst?' first':''}">
         <div class="aff-ed-role">${isFirst?escapeHtml(roleDef.label):''}</div>
-        <select class="aff-ed-member" onchange="updateAssignmentRow(${row.idx},'band_member_id',this.value)"><option value="">— Membre —</option>${memberOpts}</select>
-        ${roleDef.allowGear ? gearCell : ''}
+        <select class="aff-ed-member${row.band_member_id===AFF_NONE?' is-none':''}" onchange="updateAssignmentRow(${row.idx},'band_member_id',this.value)"><option value="">— Membre —</option><option value="${AFF_NONE}" ${row.band_member_id===AFF_NONE?'selected':''}>Personne</option>${memberOpts}</select>
+        ${(roleDef.allowGear && row.band_member_id!==AFF_NONE) ? gearCell : ''}
         ${removeBtn}
       </div>`;
     });
@@ -1948,7 +1951,7 @@ function renderAssignmentsEditor(){
 }
 function addAssignmentRowForRole(roleValue){ activeSongAssignments.push({ role:roleValue, band_member_id:'', gear:'' }); renderAssignmentsEditor(); }
 function removeAssignmentRowByIdx(idx){ if(!activeSongAssignments[idx]) return; activeSongAssignments.splice(idx,1); renderAssignmentsEditor(); }
-function updateAssignmentRow(idx,key,val){ if(!activeSongAssignments[idx]) return; activeSongAssignments[idx][key]=val; }
+function updateAssignmentRow(idx,key,val){ const row=activeSongAssignments[idx]; if(!row) return; const wasNone=row.band_member_id===AFF_NONE; row[key]=val; if(key==='band_member_id' && (val===AFF_NONE)!==wasNone){ if(val===AFF_NONE) row.gear=''; renderAssignmentsEditor(); } }
 const PRIO_LABELS = {rouge:'À travailler', orange:'Pas ouf', jaune:'Pas mal', vert:'Validé'};
 function renderMhPriority(){
   const el = document.getElementById('mh-priority');
@@ -2041,7 +2044,7 @@ async function persistSongAssignments(songId){
     await supabaseClient.from('song_assignments').delete().eq('song_id', songId);
     if(activeSongAssignments.length){
       const payload = activeSongAssignments
-        .filter(x => x.band_member_id && x.role)
+        .filter(x => x.band_member_id && x.band_member_id!==AFF_NONE && x.role)
         .map(x => ({
           song_id: songId,
           band_member_id: x.band_member_id,
@@ -2051,6 +2054,11 @@ async function persistSongAssignments(songId){
       if(payload.length){
         const { error } = await supabaseClient.from('song_assignments').insert(payload);
         if(error) throw error;
+      }
+      const noneRoles = [...new Set(activeSongAssignments.filter(x => x.band_member_id===AFF_NONE && x.role).map(x => x.role))];
+      if(noneRoles.length){
+        const { error } = await supabaseClient.from('song_assignments').insert(noneRoles.map(role => ({ song_id: songId, band_member_id: null, role, gear: null })));
+        if(error){ console.error('affectations « Personne »', error); alert('Les « Personne » n\'ont pas pu être enregistrés (les autres affectations sont bien sauvegardées).\n\n' + (error.message || error)); }
       }
     }
     await loadSongAssignments();
@@ -4624,7 +4632,7 @@ function updateFicheSummaries(){
   set('sum-paroles', v('f-paroles') ? 'Ajoutées' : 'Aucune');
   const song=currentModalSong();
   if(song){
-    const n=getAssignmentsForSong(song.id).length; set('sum-affs', n ? n+' musicien'+(n>1?'s':'') : 'Aucune');
+    const n=getAssignmentsForSong(song.id).filter(a=>!a.none).length; set('sum-affs', n ? n+' musicien'+(n>1?'s':'') : 'Aucune');
     const nv=[song.urlS,song.urlL,song.urlT,song.urlAudio].filter(Boolean).length; set('sum-videos', nv ? String(nv) : 'Aucune');
     const c=getRepetCounts(song.id); set('sum-hist', (c.groupe||c.perso) ? (c.groupe+'× groupe'+(c.perso?' · '+c.perso+'× perso':'')) : 'Jamais joué');
   } else { set('sum-affs',''); set('sum-videos',''); set('sum-hist',''); }
