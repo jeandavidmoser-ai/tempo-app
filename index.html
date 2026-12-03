@@ -1790,6 +1790,8 @@ let activeSongPriority='rouge';
 let activePriorityFilter='';
 let repetSetlistFilterMySongs = false;
 let repetSetlistFilterMyRole = '';
+let repetSetlistSortByPrio = (()=>{ try{ return localStorage.getItem('tempo-repet-sort-prio')==='1'; }catch(e){ return false; } })();
+const PRIO_ORDER = ['rouge','orange','jaune','vert'];
 const BAND_ROLE_OPTIONS = [
   {value:'batterie', label:'Batterie'},
   {value:'basse', label:'Basse'},
@@ -3329,6 +3331,7 @@ function renderConcertCardSetlistInner(concertId){
       <option value="">Mes rôles</option>
       ${roleOptionsHtml}
     </select>
+    <button type="button" class="${repetSetlistSortByPrio?'active':''}" onclick="toggleRepetSortByPrio()" title="Trier par niveau : à travailler en haut">${repetSetlistSortByPrio?'✓ ':''}Tri par niveau</button>
   </div>` : '';
   const toolbar = `<div class="setlist-toolbar">
     ${repFilters}
@@ -3357,6 +3360,11 @@ function renderConcertCardSetlistInner(concertId){
         const roleSongIds = new Set(songAssignments.filter(a=>a.role===repetSetlistFilterMyRole&&String(a.band_member_id)===String(myId)).map(a=>String(a.song_id)));
         visibleItems = visibleItems.filter(it=>roleSongIds.has(String(it.song_id)));
       }
+    }
+    if(repetSetlistSortByPrio){
+      // Tri stable : rouge → orange → jaune → vert, l'ordre de la setlist est gardé à niveau égal
+      const rank = it => { const s=songs.find(x=>x.id===it.song_id); const r=PRIO_ORDER.indexOf((s&&s.priority)||'rouge'); return r<0?0:r; };
+      visibleItems = visibleItems.map((it,i)=>({it,i})).sort((a,b)=>rank(a.it)-rank(b.it)||a.i-b.i).map(x=>x.it);
     }
     const filteredNote = visibleItems.length < allItems.length
       ? `<div style="font-size:10px;color:var(--dim);margin-bottom:6px">${visibleItems.length} / ${allItems.length} morceau${allItems.length>1?'x':''} affichés</div>`
@@ -3961,6 +3969,11 @@ function agendaToday(){ agendaMonth = new Date(); renderAgenda(currentAgendaCont
 let showPastEvents = false;
 function toggleRepetMySongs(){
   repetSetlistFilterMySongs = !repetSetlistFilterMySongs;
+  renderRepets();
+}
+function toggleRepetSortByPrio(){
+  repetSetlistSortByPrio = !repetSetlistSortByPrio;
+  try{ localStorage.setItem('tempo-repet-sort-prio', repetSetlistSortByPrio?'1':'0'); }catch(e){}
   renderRepets();
 }
 function onRepetRoleFilter(val){
