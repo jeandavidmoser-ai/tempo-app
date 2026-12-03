@@ -823,14 +823,15 @@ textarea.note-1l:focus{overflow:auto}
   .aff-ed-box{border:none !important;padding:0 !important;margin-top:0 !important}
   .aff-ed-wrap > label{display:none}
   .aff-ed-row{grid-template-columns:84px minmax(0,1fr) 34px;grid-template-areas:"role member x" ". gear x";column-gap:8px;row-gap:6px;margin-bottom:8px}
-  .aff-ed-row.nogear{grid-template-areas:"role member x"}
+  .aff-ed-row.nogear{grid-template-columns:84px minmax(0,1fr) 34px;grid-template-areas:"role member x"}
   .aff-ed-row.first{border-top:1px solid var(--border);padding-top:10px}
   .aff-ed-box > .aff-ed-row.first:first-child{border-top:none;padding-top:0}
   .aff-ed-role{grid-area:role;font-size:11px;line-height:1.2}
   .aff-ed-member{grid-area:member;font-weight:500;color:var(--text)}
   .aff-ed-gear{grid-area:gear;justify-self:start;width:auto !important;min-width:110px;height:32px !important;padding:0 12px !important;border-radius:16px !important;background:transparent !important;border-style:dashed !important;color:var(--dim) !important}
   .aff-ed-x{grid-area:x}
-  .aff-ed-add{margin:0 0 10px 92px}
+  .aff-ed-add{margin:-2px 0 10px 92px}
+  .aff-ed-add .bo{border:none !important;background:none !important;padding:4px 0 !important;font-size:12px !important;color:var(--gold) !important;opacity:.8}
 }
 }
 
@@ -1938,7 +1939,7 @@ function renderAssignmentsEditor(){
       </div>`;
     });
     if(roleDef.multi){
-      const addText = roleDef.addLabel || ('+ Ajouter un membre — '+roleDef.label);
+      const addText = '+ Ajouter';
       html += `<div class="aff-ed-add"><button type="button" class="bo" style="padding:4px 10px;font-size:11px" onclick="addAssignmentRowForRole('${roleDef.value}')">${addText}</button></div>`;
     }
   });
