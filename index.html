@@ -20,7 +20,8 @@
 :root{--bg:#0d0d0d;--bg2:#141414;--bg3:#1c1c1c;--border:#272727;--accent:#C41E3A;--text:#f0f0f0;--dim:#8f8f8f;--muted:#5a5a5a;--gold:#c8a84b}
 body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh}
 header{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border)}
-@media(display-mode:standalone){header{padding-top:max(12px,env(safe-area-inset-top))}}
+/* Zone de l'heure/batterie (iPhone en mode app) : l'en-tête commence sous cette zone,
+   et un bandeau opaque la masque quand on fait défiler (voir fin de la feuille de style) */
 .logo-wrap{display:flex;align-items:center;cursor:pointer;user-select:none}
 .logo{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;letter-spacing:0.14em}
 .logo span{color:var(--accent)}
@@ -974,6 +975,11 @@ textarea[readonly]{opacity:.85;cursor:default}
 .unsaved-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .unsaved-btn.danger{color:#ff8a9c;border-color:#4a1d26;background:none}
 #ov .modal.sheet{will-change:transform}
+
+/* ===== ZONE DE L'HEURE (iPhone/iPad en mode app) ===== */
+/* Après les règles « header{padding:…} » mobiles, pour ne pas être écrasé par elles */
+@media(display-mode:standalone){header{padding-top:max(12px,env(safe-area-inset-top)) !important}}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:9999;pointer-events:none}
 
 /* ===== PASSE MOBILE ===== */
 @media(max-width:600px){
