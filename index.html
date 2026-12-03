@@ -812,6 +812,19 @@ textarea.note-1l:focus{overflow:auto}
 .rep-panel .bo{padding:6px 12px;font-size:11px}
 .rep-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:12px;color:var(--dim)}
 #songs-duration-total{color:var(--dim)}
+/* Éditeur d'affectations (fiche morceau) */
+.aff-ed-row{display:grid;grid-template-columns:110px minmax(0,1fr) 130px 32px;gap:8px;align-items:center;margin-bottom:6px}
+.aff-ed-row.nogear{grid-template-columns:110px minmax(0,1fr) 32px}
+.aff-ed-row select{min-width:0;width:100%;text-overflow:ellipsis}
+.aff-ed-role{font-size:11px;color:var(--gold);font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.aff-ed-add{margin:0 0 12px 118px}
+@media(max-width:560px){
+  .aff-ed-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px}
+  .aff-ed-row.nogear{grid-template-columns:minmax(0,1fr) 32px}
+  .aff-ed-role{grid-column:1/-1;margin-top:4px}
+  .aff-ed-role:empty{display:none}
+  .aff-ed-add{margin-left:0}
+}
 
 /* Barre d'onglets en bas : téléphones + tablettes tactiles (iPad), pas sur ordinateur */
 @media(max-width:768px),(pointer:coarse){
@@ -1909,9 +1922,8 @@ function renderAssignmentsEditor(){
       const removeBtn = (roleDef.multi && rows.length>1)
         ? `<button type="button" class="bo" style="padding:2px 8px;font-size:12px" onclick="removeAssignmentRowByIdx(${row.idx})">×</button>`
         : '<div></div>';
-      const gridCols = roleDef.allowGear ? '110px minmax(0,1fr) 130px 32px' : '110px minmax(0,1fr) 32px';
-      html += `<div style="display:grid;grid-template-columns:${gridCols};gap:8px;align-items:center;margin-bottom:6px">
-        <div style="font-size:11px;color:var(--gold);font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:0.06em">${isFirst?escapeHtml(roleDef.label):''}</div>
+      html += `<div class="aff-ed-row${roleDef.allowGear?'':' nogear'}">
+        <div class="aff-ed-role">${isFirst?escapeHtml(roleDef.label):''}</div>
         <select onchange="updateAssignmentRow(${row.idx},'band_member_id',this.value)"><option value="">— Membre —</option>${memberOpts}</select>
         ${roleDef.allowGear ? gearCell : ''}
         ${removeBtn}
@@ -1919,7 +1931,7 @@ function renderAssignmentsEditor(){
     });
     if(roleDef.multi){
       const addText = roleDef.addLabel || ('+ Ajouter un membre — '+roleDef.label);
-      html += `<div style="margin:0 0 12px 118px"><button type="button" class="bo" style="padding:4px 10px;font-size:11px" onclick="addAssignmentRowForRole('${roleDef.value}')">${addText}</button></div>`;
+      html += `<div class="aff-ed-add"><button type="button" class="bo" style="padding:4px 10px;font-size:11px" onclick="addAssignmentRowForRole('${roleDef.value}')">${addText}</button></div>`;
     }
   });
 
