@@ -5061,8 +5061,14 @@ function metroStart(key,bpm,sig,mode,src){
   bpm=parseInt(bpm,10);
   if(!(bpm>=20 && bpm<=300)){ toast('Tempo invalide (20 à 300 BPM)'); return; }
   try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} // iPhone : joue même en mode silencieux
-  if(!metro.ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC){ toast('Audio non supporté sur cet appareil'); return; } metro.ctx=new AC(); }
-  metro.ctx.resume();
+  // iPhone : un moteur audio interrompu (écran verrouillé, autre app, casque reconnecté…) peut rester muet.
+  // On en crée donc un neuf à chaque lancement, pendant le clic (seul moment où iOS l'autorise).
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC){ toast('Audio non supporté sur cet appareil'); return; }
+  if(metro.ctx){ try{ metro.ctx.close(); }catch(e){} metro.ctx=null; }
+  const ctx=new AC(); metro.ctx=ctx;
+  try{ const b=ctx.createBuffer(1,1,22050), sn=ctx.createBufferSource(); sn.buffer=b; sn.connect(ctx.destination); sn.start(0); }catch(e){} // déverrouillage iOS
+  try{ ctx.resume(); }catch(e){}
+  ctx.onstatechange=()=>{ if(metro.ctx===ctx && metro.key && (ctx.state==='interrupted'||ctx.state==='closed')) metroStop(); };
   const n=parseInt(String(sig||'4/4'),10);
   Object.assign(metro,{key,mode,src,bpm,sig:sig||'4/4',beats:(n>0&&n<=16)?n:4,beat:0,next:metro.ctx.currentTime+0.12});
   metro.left = mode==='count' ? metro.beats : Infinity;
@@ -5105,6 +5111,8 @@ function metroStop(){
   keepAwake('metro',false);
   metroRefresh();
 }
+// App en arrière-plan : on coupe proprement, plutôt que de rester "en marche" sans son
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && metro.key) metroStop(); });
 function metroRefresh(){
   document.querySelectorAll('.metro-btn').forEach(b=>{
     const on = b.dataset.metroKey===metro.key && b.dataset.metroMode===metro.mode;
