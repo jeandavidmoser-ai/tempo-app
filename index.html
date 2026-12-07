@@ -728,6 +728,7 @@ textarea{resize:vertical;min-height:72px}
 .mp-sigs .bo.sel{background:var(--gold);border-color:var(--gold);color:#111}
 .mp-start{width:100%;padding:16px !important;font-size:18px !important;margin-top:14px}
 .mp-start.metro-on{background:var(--gold);color:#111}
+.mp-song{width:100%;padding:10px;font-size:15px;background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:6px}
 .mp-label{font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin-top:16px}
 .fiche-read-chip{font-size:12px;padding:4px 10px;border-radius:14px;background:var(--bg3);border:1px solid var(--border);color:var(--text)}
 .fiche-read-notes{margin-top:12px;font-size:13px;line-height:1.5;white-space:pre-wrap;color:#ddd;padding:10px 12px;background:var(--bg3);border-radius:6px}
@@ -1367,6 +1368,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 
 <div id="page-metronome" class="page">
   <div class="mp-wrap">
+    <select id="mp-song" class="mp-song" onchange="mpPickSong(this.value)"></select>
     <div class="mp-bpm" id="mp-bpm">100</div>
     <div class="mp-unit">BPM</div>
     <input type="range" id="mp-slider" min="30" max="260" step="1" value="100" oninput="mpSetBpm(this.value)">
@@ -5165,10 +5167,26 @@ function metroRefresh(){
 // ===== Onglet Métronome (accès rapide, mobile) =====
 const MP_SIGS=['2/4','3/4','4/4','5/4','6/8','7/8','12/8'];
 const mp=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('tempo_mp')||'{}'); }catch(e){}
-  return { bpm:Math.min(260,Math.max(30,parseInt(o.bpm,10)||100)), sig:MP_SIGS.includes(o.sig)?o.sig:'4/4', taps:[] }; })();
-function mpSave(){ try{ localStorage.setItem('tempo_mp',JSON.stringify({bpm:mp.bpm,sig:mp.sig})); }catch(e){} }
+  return { bpm:Math.min(260,Math.max(30,parseInt(o.bpm,10)||100)), sig:MP_SIGS.includes(o.sig)?o.sig:'4/4', songId:o.songId||'', taps:[] }; })();
+function mpSave(){ try{ localStorage.setItem('tempo_mp',JSON.stringify({bpm:mp.bpm,sig:mp.sig,songId:mp.songId})); }catch(e){} }
 function mpBeats(){ return parseInt(mp.sig.split('/')[0],10)||4; }
+function mpSongList(){
+  return songs.filter(x=>parseInt(x.bpm,10)>0).sort((a,b)=>(a.titre||'').localeCompare(b.titre||'','fr'));
+}
+function mpRenderSongs(){
+  const list=mpSongList(), sel=document.getElementById('mp-song');
+  if(!list.some(x=>String(x.id)===String(mp.songId))) mp.songId='';
+  sel.innerHTML=`<option value="">${list.length?'— Choisir un morceau —':'Aucun morceau avec un tempo renseigné'}</option>`
+    + list.map(x=>`<option value="${escapeHtml(String(x.id))}"${String(x.id)===String(mp.songId)?' selected':''}>${escapeHtml(x.titre||'')}${x.artiste?' — '+escapeHtml(x.artiste):''} (${parseInt(x.bpm,10)})</option>`).join('');
+}
+function mpPickSong(id){
+  mp.songId=id; const x=songs.find(y=>String(y.id)===String(id));
+  if(!x){ mpSave(); return; }
+  mpSetBpm(parseInt(x.bpm,10),true);
+  mpSetSig(MP_SIGS.includes(x.sig)?x.sig:'4/4',true);
+}
 function mpRender(){
+  mpRenderSongs();
   document.getElementById('mp-bpm').textContent=mp.bpm;
   document.getElementById('mp-slider').value=mp.bpm;
   document.getElementById('mp-sigs').innerHTML=MP_SIGS.map(g=>`<button type="button" class="bo${g===mp.sig?' sel':''}" onclick="mpSetSig('${g}')">${g}</button>`).join('');
@@ -5184,8 +5202,9 @@ function mpRefreshBtn(){
   b.classList.toggle('metro-on',on);
   if(!on) document.querySelectorAll('#mp-dots .mp-dot.lit').forEach(d=>d.classList.remove('lit'));
 }
-function mpSetBpm(v){
+function mpSetBpm(v,fromSong){
   mp.bpm=Math.min(260,Math.max(30,parseInt(v,10)||mp.bpm));
+  if(!fromSong) mpForgetSong();
   if(metro.key==='page') metro.bpm=mp.bpm; // changement à la volée, sans couper le son
   document.getElementById('mp-bpm').textContent=mp.bpm;
   document.getElementById('mp-slider').value=mp.bpm;
@@ -5198,7 +5217,11 @@ function mpTap(){
   mp.taps.push(t); if(mp.taps.length>6) mp.taps.shift();
   if(mp.taps.length>=2){ const avg=(mp.taps[mp.taps.length-1]-mp.taps[0])/(mp.taps.length-1); mpSetBpm(Math.round(60000/avg)); }
 }
-function mpSetSig(g){
+function mpForgetSong(){ // réglage à la main : le morceau choisi n'est plus d'actualité
+  if(!mp.songId) return; mp.songId=''; const sel=document.getElementById('mp-song'); if(sel) sel.value='';
+}
+function mpSetSig(g,fromSong){
+  if(!fromSong) mpForgetSong();
   mp.sig=g; mpSave(); const running=metro.key==='page';
   mpRender();
   if(running) metroStart('page',mp.bpm,mp.sig,'loop','page'); // relance avec la nouvelle mesure
