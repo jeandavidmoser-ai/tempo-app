@@ -713,6 +713,22 @@ textarea{resize:vertical;min-height:72px}
 .metro{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .metro .bo.metro-btn{padding:6px 12px;font-size:12px}
 .metro-btn.on{background:var(--gold) !important;border-color:var(--gold) !important;color:#111 !important}
+.mp-wrap{max-width:420px;margin:0 auto;text-align:center}
+.mp-bpm{font-family:'Oswald',sans-serif;font-size:84px;line-height:1;color:var(--text);margin-top:8px}
+.mp-unit{font-size:12px;color:var(--dim);letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+.mp-row{display:flex;gap:8px;justify-content:center;align-items:center;margin:10px 0}
+.mp-row .bo{min-width:56px;padding:10px 0;font-size:16px}
+#mp-slider{width:100%;accent-color:var(--gold);margin:8px 0 4px}
+.mp-dots{display:flex;gap:10px;justify-content:center;margin:18px 0;min-height:22px;flex-wrap:wrap}
+.mp-dot{width:18px;height:18px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);transition:background .05s}
+.mp-dot.first{border-color:var(--gold)}
+.mp-dot.lit{background:var(--gold)}
+.mp-sigs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.mp-sigs .bo{padding:8px 12px;font-size:14px}
+.mp-sigs .bo.sel{background:var(--gold);border-color:var(--gold);color:#111}
+.mp-start{width:100%;padding:16px !important;font-size:18px !important;margin-top:14px}
+.mp-start.metro-on{background:var(--gold);color:#111}
+.mp-label{font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin-top:16px}
 .fiche-read-chip{font-size:12px;padding:4px 10px;border-radius:14px;background:var(--bg3);border:1px solid var(--border);color:var(--text)}
 .fiche-read-notes{margin-top:12px;font-size:13px;line-height:1.5;white-space:pre-wrap;color:#ddd;padding:10px 12px;background:var(--bg3);border-radius:6px}
 .fiche-read-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -1067,6 +1083,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
   <button type="button" data-page="repertoire" onclick="showPage('repertoire')"><span class="tb-ic"><i data-ic="music"></i></span><span class="tb-lb">Répertoire</span></button>
   <button type="button" data-page="repet" onclick="showPage('repet')"><span class="tb-ic"><i data-ic="calendar"></i></span><span class="tb-lb">Répète/Concert</span></button>
   <button type="button" data-page="feu-de-camp" onclick="showPage('feu-de-camp')"><span class="tb-ic"><i data-ic="flame"></i></span><span class="tb-lb">Feu de camp</span></button>
+  <button type="button" data-page="metronome" onclick="showPage('metronome')"><span class="tb-ic"><i data-ic="metronome"></i></span><span class="tb-lb">Métronome</span></button>
 </div>
 <div id="toast-zone" class="toast-zone" aria-live="polite"></div>
 
@@ -1347,6 +1364,25 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 </div>
 </div>
 
+
+<div id="page-metronome" class="page">
+  <div class="mp-wrap">
+    <div class="mp-bpm" id="mp-bpm">100</div>
+    <div class="mp-unit">BPM</div>
+    <input type="range" id="mp-slider" min="30" max="260" step="1" value="100" oninput="mpSetBpm(this.value)">
+    <div class="mp-row">
+      <button type="button" class="bo" onclick="mpStep(-5)">−5</button>
+      <button type="button" class="bo" onclick="mpStep(-1)">−1</button>
+      <button type="button" class="bo" onclick="mpStep(1)">+1</button>
+      <button type="button" class="bo" onclick="mpStep(5)">+5</button>
+    </div>
+    <div class="mp-row"><button type="button" class="bo" style="min-width:160px" onclick="mpTap()">Tap tempo</button></div>
+    <div class="mp-label">Mesure</div>
+    <div class="mp-sigs" id="mp-sigs"></div>
+    <div class="mp-dots" id="mp-dots"></div>
+    <button type="button" class="btn br mp-start" id="mp-start" onclick="mpToggle()">Démarrer</button>
+  </div>
+</div>
 
 <div id="page-feu-de-camp" class="page">
   <div class="card">
@@ -1858,7 +1894,7 @@ function updateUserBadge(){const el=document.getElementById('user-badge'); if(!e
 function openLoginOverlay(){const ov=document.getElementById('login-overlay'); if(ov) ov.classList.add('open');}
 function closeLoginOverlay(){const ov=document.getElementById('login-overlay'); if(ov) ov.classList.remove('open');}
 function setLoginError(message=''){const box=document.getElementById('login-error'); if(!box) return; box.textContent=message||''; box.style.display=message?'block':'none';}
-function getAllowedPages(){return currentRole==='admin'?['home','repertoire','repet','concerts','feu-de-camp']:['home','repertoire','repet','concerts','feu-de-camp'];}
+function getAllowedPages(){return currentRole==='admin'?['home','repertoire','repet','concerts','feu-de-camp','metronome']:['home','repertoire','repet','concerts','feu-de-camp','metronome'];}
 function applyNavigationVisibility(){const allowed=new Set(getAllowedPages()); document.querySelectorAll('#main-nav [data-page]').forEach(btn=>{const ok=allowed.has(btn.dataset.page); btn.style.display=ok?'':'none';});}
 function setEditabilityState(){canEdit = currentRole==='admin'; document.querySelectorAll('[data-admin-only]').forEach(el=>{el.style.display=canEdit?'':'none';}); document.querySelectorAll('[data-readonly-lock]').forEach(el=>{el.disabled=!canEdit;}); const sw=document.getElementById('user-switcher'); if(sw) sw.style.display='none'; const logoutBtn=document.getElementById('btn-logout'); if(logoutBtn) logoutBtn.style.display=authMode==='supabase'?'inline-block':'none'; applyNavigationVisibility(); updateUserBadge();}
 function ensureAdminAction(){ if(canEdit) return true; alert('Action réservée aux admins.'); return false; }
@@ -2630,6 +2666,7 @@ function showPage(id){
   if(id==='repet'){ Promise.all([ensureAbsencesLoaded(), ensureRepetPlayedLoaded()]).then(()=>renderRepets()); }
   if(id==='concerts'){ renderConcerts(); ensureAbsencesLoaded(); }
   if(id==='agenda'){ renderAgenda(); }
+  if(id==='metronome'){ mpRender(); }
   if(id==='feu-de-camp') {
     if(!campfireStorageAttempted && !campfirePdfDoc){
       loadCampfirePdfFromStorage();
@@ -4858,6 +4895,7 @@ const ICONS={
   check:'<path d="M20 6 9 17l-5-5"/>',
   maximize:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
   stop:'<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+  metronome:'<path d="M9 3h6l4 18H5z"/><path d="M12 16 17 6"/><path d="M7 16h10"/>',
   trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
 };
 function ico(n,cls){ return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="'+(cls&&cls.indexOf('fill')>-1?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>'; }
@@ -5083,6 +5121,7 @@ function metroTick(){
     const d=parseInt(metro.sig.split('/')[1],10);
     const level = metro.beat===0 ? 2 : (d===8 && metro.beats%3===0 && metro.beat%3===0) ? 1 : 0;
     metroClick(metro.next,level);
+    if(metro.key==='page') mpFlash(metro.beat,(metro.next-ctx.currentTime)*1000);
     metro.beat=(metro.beat+1)%metro.beats;
     metro.next+=60/metro.bpm;
     metro.left--;
@@ -5120,6 +5159,60 @@ function metroRefresh(){
     const lbl=b.querySelector('.metro-lbl');
     if(lbl) lbl.textContent = on ? 'Stop' : (b.dataset.metroMode==='count' ? 'Décompte' : 'Métronome');
   });
+  mpRefreshBtn();
+}
+
+// ===== Onglet Métronome (accès rapide, mobile) =====
+const MP_SIGS=['2/4','3/4','4/4','5/4','6/8','7/8','12/8'];
+const mp=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('tempo_mp')||'{}'); }catch(e){}
+  return { bpm:Math.min(260,Math.max(30,parseInt(o.bpm,10)||100)), sig:MP_SIGS.includes(o.sig)?o.sig:'4/4', taps:[] }; })();
+function mpSave(){ try{ localStorage.setItem('tempo_mp',JSON.stringify({bpm:mp.bpm,sig:mp.sig})); }catch(e){} }
+function mpBeats(){ return parseInt(mp.sig.split('/')[0],10)||4; }
+function mpRender(){
+  document.getElementById('mp-bpm').textContent=mp.bpm;
+  document.getElementById('mp-slider').value=mp.bpm;
+  document.getElementById('mp-sigs').innerHTML=MP_SIGS.map(g=>`<button type="button" class="bo${g===mp.sig?' sel':''}" onclick="mpSetSig('${g}')">${g}</button>`).join('');
+  const n=mpBeats(); let h='';
+  for(let i=0;i<n;i++) h+=`<span class="mp-dot${i===0?' first':''}"></span>`;
+  document.getElementById('mp-dots').innerHTML=h;
+  mpRefreshBtn();
+}
+function mpRefreshBtn(){
+  const b=document.getElementById('mp-start'); if(!b) return;
+  const on=metro.key==='page';
+  b.textContent=on?'Stop':'Démarrer';
+  b.classList.toggle('metro-on',on);
+  if(!on) document.querySelectorAll('#mp-dots .mp-dot.lit').forEach(d=>d.classList.remove('lit'));
+}
+function mpSetBpm(v){
+  mp.bpm=Math.min(260,Math.max(30,parseInt(v,10)||mp.bpm));
+  if(metro.key==='page') metro.bpm=mp.bpm; // changement à la volée, sans couper le son
+  document.getElementById('mp-bpm').textContent=mp.bpm;
+  document.getElementById('mp-slider').value=mp.bpm;
+  mpSave();
+}
+function mpStep(d){ mpSetBpm(mp.bpm+d); }
+function mpTap(){
+  const t=performance.now();
+  if(mp.taps.length && t-mp.taps[mp.taps.length-1]>2000) mp.taps=[];
+  mp.taps.push(t); if(mp.taps.length>6) mp.taps.shift();
+  if(mp.taps.length>=2){ const avg=(mp.taps[mp.taps.length-1]-mp.taps[0])/(mp.taps.length-1); mpSetBpm(Math.round(60000/avg)); }
+}
+function mpSetSig(g){
+  mp.sig=g; mpSave(); const running=metro.key==='page';
+  mpRender();
+  if(running) metroStart('page',mp.bpm,mp.sig,'loop','page'); // relance avec la nouvelle mesure
+}
+function mpToggle(){
+  if(metro.key==='page'){ metroStop(); return; }
+  metroStart('page',mp.bpm,mp.sig,'loop','page');
+}
+function mpFlash(beat,delay){
+  setTimeout(()=>{
+    if(metro.key!=='page') return;
+    const dots=document.querySelectorAll('#mp-dots .mp-dot');
+    dots.forEach((d,i)=>d.classList.toggle('lit',i===beat));
+  }, Math.max(0,delay));
 }
 
 // ===== Paroles plein écran =====
